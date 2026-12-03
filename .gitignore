@@ -1,0 +1,28 @@
+# Skill evaluation & benchmark workspaces
+*-workspace/
+.eval-workspaces/
+
+# Python cache & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Quarto / build outputs
+_book/
+.quarto/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+.vscode/
+.idea/

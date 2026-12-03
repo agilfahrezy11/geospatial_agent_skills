@@ -1,0 +1,12 @@
+{
+  "name": "luma-dev",
+  "displayName": "Luma Development Kit",
+  "description": "Cross-repository contract guards and Quarto Development Reference sync workflows for the Luma Geospatial Engine ecosystem (luma-stack, luma-be, luma-fe, luma-dr).",
+  "version": "0.1.0",
+  "author": "Agil Akbar Fahrezi",
+  "suggestedPrompts": [
+    "Check whether my current luma-stack changes break any luma-be or luma-fe contracts",
+    "Sync the luma-dr Quarto chapters with the latest changes on this luma-stack branch",
+    "Verify all Related Function symbols and cross-references in the updated luma-dr chapters"
+  ]
+}

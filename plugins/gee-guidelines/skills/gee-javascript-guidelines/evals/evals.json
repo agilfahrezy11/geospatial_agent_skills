@@ -1,0 +1,23 @@
+{
+  "skill_name": "gee-javascript-guidelines",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Write a reusable Google Earth Engine JavaScript module (`sensor_prep.js`) for the Code Editor that prepares a cloud-masked, harmonized 6-band (`blue`, `green`, `red`, `nir`, `swir1`, `swir2`) surface reflectance collection for either Sentinel-2 L2A (using Cloud Score+) or Landsat 8/9 Collection 2 Level-2, plus a helper to compute dry-season GLCM NIR texture and export a 2024 dry-season median composite as a Cloud-Optimized GeoTIFF to Google Drive. Make sure it's ready to paste into the Code Editor.",
+      "expected_output": "An ES5-compliant GEE Code Editor module using `exports.*` (no Node/ESM syntax), Sentinel-2 S2_SR_HARMONIZED + Cloud Score+ linkCollection, Landsat C2 L2 scaling (0.0000275 * DN - 0.2) + QA_PIXEL/QA_RADSAT masking, preserved `system:time_start`, integer-cast `glcmTexture`, COG Drive export with explicit scale/crs/region/maxPixels, and Code Editor handoff notes (without attempting to run `node`).",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Review and fix this GEE JavaScript snippet that keeps failing or hanging in the Code Editor. Save the fixed version as `fixed_lulc_pipeline.js` and explain every bug you fixed and how I should verify it in the Code Editor:\n```js\nimport ee from '@google/earthengine';\nconst aoi = ee.FeatureCollection('projects/my-proj/assets/aoi').geometry();\nconst s2 = ee.ImageCollection('COPERNICUS/S2_SR').map(img => img.clip(aoi).divide(10000));\nconst list = s2.toList(s2.size());\nfor (let i = 0; i < s2.size(); i++) {\n  const img = ee.Image(list.get(i));\n  if (img.bandNames().contains('B8')) {\n    print(`Image ${i} mean:`, img.select('B8').reduceRegion({reducer: ee.Reducer.mean(), geometry: aoi, scale: 10}).getInfo());\n  }\n}\nconst probs = ee.Image('projects/my-proj/assets/rf_probs');\nExport.image.toAsset({image: probs.toByte(), description: 'My LULC Probs 2025.tif', assetId: 'projects/my-proj/assets/probs_2025', region: aoi, pyramidingPolicy: {'.default': 'sample'}});\n```",
+      "expected_output": "A clean ES5 Code Editor script that fixes all syntax, client/server, `ee.Boolean` truthiness, `.getInfo()`-in-loop, `S2_SR` vs `S2_SR_HARMONIZED`, early `.clip()` inside `.map()`, missing `copyProperties`, `toByte()` probability truncation, invalid Export description, wrong `pyramidingPolicy` (`mean` vs `sample`), and missing Export `scale`/`crs`/`maxPixels`, accompanied by a clear explanation and Code Editor verification checklist.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Write a Google Earth Engine JavaScript script (`hybrid_rf_snic.js`) that takes a 20-band feature stack asset and a training `FeatureCollection` (class property `lc_id`, classes `{1: 'Forest', 2: 'Cropland', 10: 'Built_up', 12: 'Water'}`), performs a 70/30 stratified train/test split, trains a 300-tree Random Forest in `MULTIPROBABILITY` mode, flattens the probabilities into named bands, generates SNIC superpixels from normalized Red/NIR/SWIR1/NDVI bands without 32-bit integer overflow, and registers Asset exports for both the scaled probabilities and SNIC segments.",
+      "expected_output": "An ES5 GEE Code Editor script with server-side stratified split (`geometries: false`, `tileScale: 16`), numerically sorted class IDs (`1, 2, 10, 12`) matching `MULTIPROBABILITY` `.arrayFlatten()`, normalized `[0, 1]` SNIC inputs with `neighborhoodSize` and `toInt64().abs().mod(...).add(1).toInt32()` overflow protection, scaled `toUint16()` probability export with `pyramidingPolicy: {'.default': 'mean'}`, and `toInt32()` SNIC export with `pyramidingPolicy: {'.default': 'sample'}`.",
+      "files": []
+    }
+  ]
+}

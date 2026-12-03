@@ -1,0 +1,12 @@
+{
+  "name": "gee-guidelines",
+  "displayName": "Google Earth Engine Guidelines",
+  "description": "Coding guidelines, idioms, and API optimization patterns for Google Earth Engine (GEE) in JavaScript (Code Editor) and Python.",
+  "version": "0.1.0",
+  "author": "Agil Akbar Fahrezi",
+  "suggestedPrompts": [
+    "Write a cloud-masked Sentinel-2 composite script for the GEE Code Editor",
+    "Refactor this Earth Engine Python script to avoid client-side loops and excess getInfo calls",
+    "Translate this GEE JavaScript Code Editor script into idiomatic Earth Engine Python"
+  ]
+}
