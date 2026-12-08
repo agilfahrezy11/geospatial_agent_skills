@@ -1,6 +1,6 @@
-# Agent Skills & Plugins
+# Geospatial Agent Skills & Plugins
 
-A collection of modular AI coding agent skills packaged as **Google Antigravity** plugins and compatible with the open `SKILL.md` (`npx skills`) ecosystem.
+A collection of modular AI coding agent skills packaged as **Google Antigravity** plugins and compatible with the open `SKILL.md` (`npx skills`) ecosystem. This repository contain skills for Google Earth Engine (GEE) coding, and Land Use Mapping for All (Luma) development.
 
 ## Included Plugins & Skills
 
@@ -112,7 +112,7 @@ If you install **`luma-dev`**, note the following local path assumptions (until 
    - Note that `luma-dr-sync/SKILL.md` shows `.agents/skills/luma-dr-sync/scripts/...` in its example snippet; if installed globally or inside a plugin (`~/.gemini/config/plugins/luma-dev/skills/luma-dr-sync/`), run the scripts from the skill's installed directory.
 
 2. **`luma-stack-contracts` sibling repository lookup**
-   - Live consumer verification looks for sibling checkouts at `../luma-be` and `../luma-fe` relative to `luma-stack` (written with Windows `..\` separators in `SKILL.md`).
+   - Live consumer verification looks for sibling checkouts at `../luma-be` and `../luma-fe` relative to `luma-stack`.
    - If `luma-be` and `luma-fe` are not checked out alongside `luma-stack`, the skill still works statically via `references/contracts.md`, or you can point the agent to your local checkout paths.
 
 ---
