@@ -1,6 +1,6 @@
 ---
 name: gee-javascript-guidelines
-description: Coding best practices, idioms, and Code Editor constraints for Google Earth Engine (GEE) JavaScript development. Use this skill whenever writing, editing, reviewing, debugging, or refactoring GEE JavaScript (.js) scripts or modules—including ee.Image, ee.ImageCollection, ee.FeatureCollection, Landsat, Sentinel-2, SAR, CCDC temporal segmentation, SNIC segmentation, Random Forest classification, Map.addLayer, Export.image/table, ui.* apps, or require('users/...') / exports.* modules—even if the user does not explicitly ask for "best practices." Do not use for Python GEE scripts (use gee-python-guidelines instead).
+description: Coding best practices, idioms, and Code Editor constraints for Google Earth Engine (GEE) JavaScript development. Use this skill whenever writing, editing, reviewing, debugging, or refactoring GEE JavaScript (.js) scripts or modules—including ee.Image, ee.ImageCollection, ee.FeatureCollectio, Map.addLayer, Export.image/table, ui.* apps, or require('users/...') / exports.* modules—even if the user does not explicitly ask for "best practices." Do not use for Python GEE scripts (use gee-python-guidelines instead).
 ---
 
 # Google Earth Engine JavaScript Coding Guidelines

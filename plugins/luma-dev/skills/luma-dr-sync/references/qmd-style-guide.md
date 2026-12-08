@@ -43,6 +43,8 @@ Concise summary of the module's purpose, key algorithms/datasets, and what it pa
 
    <Condition under which an error/exception is raised and what is communicated.>
    :::
+
+# References {.unnumbered}
 ```
 
 ## Conventions & Rules
@@ -70,6 +72,7 @@ Concise summary of the module's purpose, key algorithms/datasets, and what it pa
    - Write in clear, accessible English suitable for both remote sensing scientists and software engineers.
    - Explain *what* a method or parameter does and *why* it matters (e.g., memory caps, sensor differences, default fallbacks) without pasting raw Python code blocks unless explaining a formula or exact config structure.
 
-5. **Citations & `references.bib`**:
+5. **Citations & `references.bib` (Per-Page References)**:
    - Cite papers, libraries, or global datasets using Quarto citations (`[@author_keyword_year]` or `@author_keyword_year`).
    - Add corresponding BibTeX entries to `references.bib` using the existing key convention (`lastname_firstword_year`, e.g., `montero_standardized_2023`, `mullissa_sentinel_2021`). Check `references.bib` first to avoid duplicate keys.
+   - Because `luma-dr` renders references per chapter rather than in a standalone `references.qmd`, ensure any chapter containing `@key` citations ends with `# References {.unnumbered}` as its final heading.
