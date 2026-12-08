@@ -4,39 +4,39 @@
     {
       "id": 1,
       "prompt": "I want to refactor Reflectance_Data.get_optical_data and final_Image.get_temporal_composite in luma-stack so that all composite functions return a structured dictionary with image, metadata, and band_names, and rename the SWIR1 band to SWIR_1 for consistency with Sentinel-2. Can I make this change safely in luma-stack alone, or what will break?",
-      "expected_output": "Identifies that luma-be now funnels acquisition through application/logic/luma/composite.py (get_optical_collection, median_composite), which unwraps the {'image','metadata','coverage'} dict from get_temporal_composite, so changing the dict key 'image' or the get_optical_data / get_s2_optical_data tuple return breaks those helpers; that renaming SWIR1 to SWIR_1 breaks image_mosaic.py BAND_COMBINATIONS ('Land/Water (NIR/SWIR1/RED)'); and that Sentinel-2 (S2_SR) already uses SWIR1. Lists exact downstream files and proposes backwards-compatible options or coordinated PRs.",
+      "expected_output": "Identifies that luma-be funnels acquisition through application/logic/luma/composite.py (get_optical_collection, median_composite), which unwraps the {'image','metadata','coverage'} dict from get_temporal_composite, so changing the dict key 'image' or the get_optical_data / get_s2_optical_data tuple return breaks those helpers; that renaming SWIR1 to SWIR_1 breaks image_mosaic.py BAND_COMBINATIONS ('Land/Water (NIR/SWIR1/RED)') and Sentinel-2 (S2_SR) already uses SWIR1; and notes scene property preservation requirements (system:index, system:time_start, CLOUD_COVER_LAND/CLOUDY_PIXEL_PERCENTAGE, WRS_PATH/WRS_ROW/MGRS_TILE) plus bumping the pinned luma_ge SHA in requirements.txt.",
       "files": [],
       "expectations": [
-        "Identifies luma-be/application/logic/luma/composite.py (median_composite unwrapping result['image']) as the single place that adapts get_temporal_composite, and notes image_mosaic.py and lulc_map.py depend on it",
+        "Identifies luma-be/application/logic/luma/composite.py (median_composite unwrapping result['image']) as the single place that adapts get_temporal_composite, and notes image_mosaic.py, lulc_map.py, predictor.py, separability.py, and thematic.py depend on composite.py",
         "Identifies that luma-be/application/logic/luma/image_mosaic.py BAND_COMBINATIONS depends on the SWIR1 band name",
-        "Identifies that luma-fe (mapContext.tsx INCLUDED_MOSAIC) consumes mosaic layer names, and that image_mosaic.py _generate_fast reads system:index, system:time_start, and the sensor cloud property (CLOUD_COVER_LAND for Landsat, CLOUDY_PIXEL_PERCENTAGE for S2_SR)",
+        "Identifies that luma-fe (mapContext.tsx INCLUDED_MOSAIC) consumes mosaic layer names, and that image_mosaic.py / report/service.py read system:index, system:time_start, sensor cloud properties, and WRS_PATH/WRS_ROW or MGRS_TILE",
         "Identifies that changing the (collection, meta) tuple return of get_optical_data / get_s2_optical_data breaks the unpacking in composite.get_optical_collection and its callers",
-        "Proposes backwards-compatible mitigation (e.g., preserving SWIR1 alias or opting into dict return) or coordinated downstream PRs"
+        "Proposes backwards-compatible mitigation (e.g., preserving SWIR1 alias or opting into dict return) or coordinated downstream PRs plus bumping the pinned SHA in luma-be/requirements.txt"
       ]
     },
     {
       "id": 2,
-      "prompt": "We want to add a new spectral index predictor 'NDVIre' and change Generate_LULC.evaluate_model in src/luma_ge/classification.py to return overall_accuracy as a 0-100 percentage instead of 0-1. Assess the impact across luma-be and luma-fe.",
-      "expected_output": "Explains that adding a predictor requires updating SPECTRAL_PREDICTORS in luma-be/application/logic/luma/predictor.py and LULC_PREDICTOR_GROUPS in luma-fe/src/app/[locale]/components/lulcPredictors.ts (plus SpectralCalculator support in luma_ge), and catches that multiplying overall_accuracy by 100 in evaluate_model would cause lulc_map.py (which already multiplies by 100) to produce 0-10000 values in luma-fe.",
+      "prompt": "We want to add a new spectral index predictor 'NDVIre' (requiring Red-Edge RE1 and NIR) and change Generate_LULC.evaluate_model in src/luma_ge/classification.py to return overall_accuracy as a 0-100 percentage instead of 0-1. Assess the impact across luma-be and luma-fe.",
+      "expected_output": "Explains that predictor options are now dynamically served from luma_ge.predictor.predictor_catalog via luma-be/application/logic/luma/predictor_rules.py (GET /api/v1/luma/predictor/available -> luma-fe/src/lib/predictorsApi.ts, since lulcPredictors.ts was removed), where SENSOR_BANDS already includes RE1 on S2_SR (so NDVIre auto-appears for S2_SR and is flagged unavailable due to missing RE1 on Landsat, with optional PREDICTOR_INFO entry in report/context.py and pinned SHA bump in luma-be/requirements.txt), and catches that multiplying overall_accuracy by 100 in evaluate_model would cause lulc_map.py (which already multiplies by 100) to produce 0-10000 values in luma-fe and luma_report_data.",
       "files": [],
       "expectations": [
-        "Identifies luma-be/application/logic/luma/predictor.py SPECTRAL_PREDICTORS allowlist as a blocker that rejects an unlisted predictor with ERR_VALIDATION unless updated",
-        "Identifies luma-fe/src/app/[locale]/components/lulcPredictors.ts as where the predictor must be added to appear in UI options",
-        "Catches the 100x scaling bug: luma-be/application/logic/luma/lulc_map.py already multiplies evaluate_model overall_accuracy by 100, so returning 0-100 in luma_ge produces 0-10000 in luma-fe",
+        "Identifies that luma-be dynamically reads luma_ge.predictor.predictor_catalog (via predictor.py and predictor_rules.py) and serves GET /api/v1/luma/predictor/available to luma-fe/src/lib/predictorsApi.ts (no static backend/frontend allowlist required for standard spectral indices)",
+        "Notes that predictor_rules.py checks required_bands against SENSOR_BANDS (where S2_SR includes RE1..RE4 while Landsat does not) and mentions optional PREDICTOR_INFO metadata in report/context.py plus bumping the pinned SHA in luma-be/requirements.txt",
+        "Catches the 100x scaling bug: luma-be/application/logic/luma/lulc_map.py already multiplies evaluate_model overall_accuracy by 100, so returning 0-100 in luma_ge produces 0-10000 in luma-fe and saved PDF report snapshots",
         "Distinguishes evaluate_model (multiplied by 100 in luma-be) from thematic_accuracy.run_accuracy_assessment (sent as 0-1 and multiplied by 100 in luma-fe)",
-        "Mentions worker_export.py metadata handling for predictor_config"
+        "Mentions worker_export.py (predictor_logic.selected_labels) and report/context.py metadata handling for predictor_config"
       ]
     },
     {
       "id": 3,
-      "prompt": "I'm modifying sample_quality.get_separability_df in src/luma_ge/sample_data_quality.py to rename TD_Distance to td_score and omit Class1_ID in favor of Class1_Name only. Check if anything in the backend or frontend depends on those columns.",
-      "expected_output": "Flags breaking changes in luma-be/application/logic/luma/separability_summary.py (reads TD_Distance, Class1_ID, Class2_ID, Class1_Name, Class2_Name, Separability_Level and casts Class*_ID to int) and luma-fe/src/types/types.d.ts + SampleQualityCard.tsx (expects problem_pairs[].TD_Distance, Class1_Name, Class2_Name, etc.).",
+      "prompt": "I'm modifying sample_quality in src/luma_ge/sample_data_quality.py to rename TD_Distance to td_score in get_separability_df, omit Class1_ID in favor of Class1_Name only, and rename Overall_Silhouette to silhouette_mean in compare_predictor_sets. Check if anything in the backend or frontend depends on those columns.",
+      "expected_output": "Flags breaking changes in luma-be/application/logic/luma/separability.py, separability_summary.py (build_summary reads TD_Distance, Class1_ID, Class2_ID, Class1_Name, Class2_Name, Separability_Level and casts Class*_ID to int; build_comparison reads Overall_Silhouette, Predictor_Set, Mean_Pairwise_Silhouette, Min_Pairwise_Silhouette, Worst_Class_Pair, Negative_Sample_Ratio), report/service.py, and luma-fe/src/types/types.d.ts + SampleQualityCard.tsx + predictorsApi.ts / PredictorQualityAccordion.tsx.",
       "files": [],
       "expectations": [
-        "Identifies luma-be/application/logic/luma/separability.py and separability_summary.py as the backend consumers of get_separability_df",
-        "Specifies exact columns broken in separability_summary.py: TD_Distance and Class1_ID (including int(c) cast on Class*_ID)",
-        "Identifies luma-fe consumers: src/types/types.d.ts (SampleQualityPair) and SampleQualityCard.tsx reading TD_Distance",
-        "Notes that GET /api/v1/luma/training-data/separability is the HTTP endpoint bridging luma-be and luma-fe",
+        "Identifies luma-be/application/logic/luma/separability.py (analyze, analyze_detailed, analyze_with_predictors) and separability_summary.py (build_summary, build_comparison) as the backend consumers",
+        "Specifies exact columns broken in build_summary (TD_Distance, Class1_ID including int(c) cast) and build_comparison (Overall_Silhouette from compare_predictor_sets)",
+        "Identifies luma-fe consumers: src/types/types.d.ts (SampleQualityPair, PredictorSeparabilityResult), SampleQualityCard.tsx, and src/lib/predictorsApi.ts / PredictorQualityAccordion.tsx",
+        "Notes GET /api/v1/luma/training-data/separability (both bare and with ?predictors=) plus report/service.py as downstream consumers",
         "Provides concrete backwards-compatible mitigation or coordinated multi-repo update plan"
       ]
     }
