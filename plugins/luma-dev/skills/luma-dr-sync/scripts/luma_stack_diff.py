@@ -6,13 +6,31 @@ from __future__ import annotations
 import argparse
 import ast
 import json
+import os
 import subprocess
 import sys
 import warnings
 from pathlib import Path
 from typing import Any
 
-DEFAULT_LUMA_STACK = r"C:\Users\AFahrezi\Documents\GitHub\luma-stack"
+ENV_LUMA_STACK = "LUMA_STACK_PATH"
+
+
+def resolve_luma_stack(explicit: str | None) -> tuple[Path | None, str]:
+    """Resolve luma-stack checkout via CLI flag -> LUMA_STACK_PATH -> CWD -> ../luma-stack."""
+    if explicit:
+        return Path(explicit).expanduser().resolve(), "cli"
+
+    env_val = os.environ.get(ENV_LUMA_STACK, "").strip()
+    if env_val:
+        return Path(env_val).expanduser().resolve(), f"env:{ENV_LUMA_STACK}"
+
+    cwd = Path.cwd().resolve()
+    for candidate in (cwd, cwd.parent / "luma-stack"):
+        if (candidate / "src" / "luma_ge").is_dir():
+            return candidate.resolve(), "auto"
+
+    return None, "missing"
 
 MODULE_TO_CHAPTER: dict[str, str] = {
     "ee_config.py": "ee_init.qmd",
@@ -183,7 +201,11 @@ def diff_symbols(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Summarize luma-stack changes for luma-dr updates.")
-    parser.add_argument("--repo", default=DEFAULT_LUMA_STACK, help="Path to luma-stack repository")
+    parser.add_argument(
+        "--repo",
+        default=None,
+        help=f"Path to luma-stack repository (defaults to ${ENV_LUMA_STACK}, current dir, or ../luma-stack)",
+    )
     parser.add_argument("--base", default="main", help="Base git ref (default: main)")
     parser.add_argument("--target", default="HEAD", help="Target git ref (default: HEAD)")
     parser.add_argument(
@@ -205,7 +227,20 @@ def main() -> int:
     parser.add_argument("--json", action="store_true", help="Emit JSON instead of Markdown")
     args = parser.parse_args()
 
-    repo = Path(args.repo)
+    repo, repo_source = resolve_luma_stack(args.repo)
+    if repo is None:
+        print(
+            f"Error: Could not auto-locate 'luma-stack' (checked current directory and '../luma-stack'). "
+            f"Please confirm the repository path with the user and pass --repo <path> (or set {ENV_LUMA_STACK}).",
+            file=sys.stderr,
+        )
+        return 1
+    if repo_source != "cli":
+        print(
+            f"[Notice] Resolved luma-stack ({repo_source}): {repo} "
+            f"— confirm this path with the user or pass --repo <path> / set {ENV_LUMA_STACK}.",
+            file=sys.stderr,
+        )
     if not (repo / ".git").exists():
         print(f"Error: {repo} is not a git repository.", file=sys.stderr)
         return 1
@@ -285,6 +320,7 @@ def main() -> int:
 
     result = {
         "repo": str(repo),
+        "repo_source": repo_source,
         "branch": branch,
         "comparison": f"{args.base}...{target_label}" if not args.working_tree else "HEAD..WORKING_TREE",
         "luma_ge_changes": ge_changes,
@@ -296,7 +332,7 @@ def main() -> int:
         return 0
 
     print(f"# luma-stack Diff Summary ({result['comparison']})")
-    print(f"- **Repo**: `{repo}` (current branch: `{branch}`)")
+    print(f"- **Repo**: `{repo}` (resolved via `{repo_source}`, current branch: `{branch}`)")
     print(f"- **Changed `src/luma_ge/*.py` files**: {len(ge_changes)}\n")
 
     for mod in ge_changes:

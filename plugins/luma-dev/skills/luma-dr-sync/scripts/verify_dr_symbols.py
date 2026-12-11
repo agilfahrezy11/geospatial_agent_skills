@@ -6,15 +6,58 @@ from __future__ import annotations
 import argparse
 import ast
 import difflib
+import os
 import re
 import subprocess
 import sys
 import warnings
 from pathlib import Path
 
-DEFAULT_LUMA_STACK = r"C:\Users\AFahrezi\Documents\GitHub\luma-stack"
+ENV_LUMA_STACK = "LUMA_STACK_PATH"
+ENV_LUMA_DR = "LUMA_DR_PATH"
 EXTERNAL_MODULES = {"ee", "pd", "np", "plt", "sns", "geemap", "sklearn", "spyndex", "gpd", "os", "sys", "json"}
 QUARTO_PREFIXES = ("sec-", "fig-", "tbl-", "eq-", "lst-", "thm-", "lem-", "cor-", "prp-", "cnj-", "def-", "exm-", "exr-")
+
+
+def resolve_dr_root(explicit: str | None) -> tuple[Path, str]:
+    """Resolve luma-dr checkout via CLI flag -> LUMA_DR_PATH -> CWD -> ../luma-dr."""
+    if explicit:
+        return Path(explicit).expanduser().resolve(), "cli"
+
+    env_val = os.environ.get(ENV_LUMA_DR, "").strip()
+    if env_val:
+        return Path(env_val).expanduser().resolve(), f"env:{ENV_LUMA_DR}"
+
+    cwd = Path.cwd().resolve()
+    if (cwd / "_quarto.yml").is_file():
+        return cwd, "auto"
+    sibling = cwd.parent / "luma-dr"
+    if (sibling / "_quarto.yml").is_file():
+        return sibling.resolve(), "auto"
+    return cwd, "cwd-fallback"
+
+
+def resolve_luma_stack(explicit: str | None, dr_root: Path) -> tuple[Path | None, str]:
+    """Resolve luma-stack checkout via CLI flag -> LUMA_STACK_PATH -> CWD -> sibling of dr_root/CWD."""
+    if explicit:
+        return Path(explicit).expanduser().resolve(), "cli"
+
+    env_val = os.environ.get(ENV_LUMA_STACK, "").strip()
+    if env_val:
+        return Path(env_val).expanduser().resolve(), f"env:{ENV_LUMA_STACK}"
+
+    cwd = Path.cwd().resolve()
+    candidates = [cwd, dr_root.parent / "luma-stack", cwd.parent / "luma-stack"]
+    seen: set[Path] = set()
+    for candidate in candidates:
+        resolved = candidate.resolve()
+        if resolved in seen:
+            continue
+        seen.add(resolved)
+        if (resolved / "src" / "luma_ge").is_dir():
+            return resolved, "auto"
+
+    return None, "missing"
 
 
 def _index_stmts(
@@ -217,12 +260,42 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Verify symbols, cross-refs, and citations in luma-dr .qmd files.")
     parser.add_argument("files", nargs="*", help=".qmd files to check")
     parser.add_argument("--changed", action="store_true", help="Check modified/untracked .qmd files in git status")
-    parser.add_argument("--dr-root", default=".", help="Path to luma-dr root (default: .)")
-    parser.add_argument("--luma-stack", default=DEFAULT_LUMA_STACK, help="Path to luma-stack repo")
+    parser.add_argument(
+        "--dr-root",
+        default=None,
+        help=f"Path to luma-dr root (defaults to ${ENV_LUMA_DR}, current dir if _quarto.yml exists, or ../luma-dr)",
+    )
+    parser.add_argument(
+        "--luma-stack",
+        default=None,
+        help=f"Path to luma-stack repo (defaults to ${ENV_LUMA_STACK}, current dir, or ../luma-stack)",
+    )
     args = parser.parse_args()
 
-    dr_root = Path(args.dr_root).resolve()
-    luma_ge_dir = Path(args.luma_stack).resolve() / "src" / "luma_ge"
+    dr_root, dr_source = resolve_dr_root(args.dr_root)
+    if dr_source != "cli":
+        print(
+            f"[Notice] Resolved luma-dr ({dr_source}): {dr_root} "
+            f"— confirm this path with the user or pass --dr-root <path> / set {ENV_LUMA_DR}.",
+            file=sys.stderr,
+        )
+
+    luma_stack_root, stack_source = resolve_luma_stack(args.luma_stack, dr_root)
+    if luma_stack_root is None:
+        print(
+            f"Error: Could not auto-locate 'luma-stack' (checked current directory and '../luma-stack'). "
+            f"Please confirm the repository path with the user and pass --luma-stack <path> (or set {ENV_LUMA_STACK}).",
+            file=sys.stderr,
+        )
+        return 1
+    if stack_source != "cli":
+        print(
+            f"[Notice] Resolved luma-stack ({stack_source}): {luma_stack_root} "
+            f"— confirm this path with the user or pass --luma-stack <path> / set {ENV_LUMA_STACK}.",
+            file=sys.stderr,
+        )
+
+    luma_ge_dir = luma_stack_root / "src" / "luma_ge"
     if not luma_ge_dir.exists():
         print(f"Error: {luma_ge_dir} not found.", file=sys.stderr)
         return 1

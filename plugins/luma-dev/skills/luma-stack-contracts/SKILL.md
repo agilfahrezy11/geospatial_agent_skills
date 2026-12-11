@@ -14,14 +14,18 @@ Execute these steps whenever modifying `src/luma_ge/` or assessing a `luma-stack
 ### 1. Identify the changed `luma_ge` surface
 Pinpoint every public symbol, parameter, return value, Earth Engine band/property name, DataFrame column, `predictor_catalog` field, or config dictionary touched by the change.
 
-### 2. Trace consumers in `luma-be` and `luma-fe`
+### 2. Resolve & confirm `luma-be` / `luma-fe` paths, then trace consumers
 Read [`references/contracts.md`](references/contracts.md) for the exact `luma_ge` → `luma-be` → `luma-fe` contract map and known invariants.
 
-If sibling repositories exist on disk (`../luma-be` and `../luma-fe`), inspect the mapped consumer files directly so verification reflects live code rather than static assumptions:
-- Search `../luma-be/application` and `../luma-be/worker_export.py` for the modified `luma_ge` module or method name.
-- Acquisition calls (`get_optical_data`, `get_s2_optical_data`, `apply_s2_scale_factors`, `get_thermal_bands`, `get_temporal_composite`) are wrapped in `../luma-be/application/logic/luma/composite.py`; check there first, plus `image_mosaic.py`, `lulc_map.py`, and `report/service.py` (`scene_list`).
-- Predictor discovery, stacking, preview, download, and RFE optimization flow through `../luma-be/application/logic/luma/predictor.py`, `predictor_rules.py`, `predictor_vis.py`, `predictor_optimizer.py`, `engine_compat.py`, and `report/context.py`.
-- Follow any affected Flask route in `../luma-be/application/apis/` and logic module in `../luma-be/application/logic/` to its `luma-fe` caller via `../luma-fe/src/constants.ts`, `../luma-fe/src/lib/predictorsApi.ts`, and `../luma-fe/src/types/types.d.ts` (note UI feature switches `FEATURE_PREDICTOR_OPTIMIZER` and `FEATURE_REPORT_DOWNLOAD` in `constants.ts`—backend endpoints remain live even while UI switches are `false`).
+Resolve downstream repository paths in priority order: (1) explicit paths provided by the user, (2) `LUMA_BE_PATH` and `LUMA_FE_PATH` environment variables, (3) active workspace folders, or (4) sibling directories `../luma-be` and `../luma-fe` relative to `luma-stack`:
+- **Confirm & nudge**:
+  - When `luma-be` / `luma-fe` checkouts are auto-resolved (not explicitly specified by the user), report the detected paths (and their active branch/HEAD) to the user and nudge them to confirm those paths—or specify custom checkout paths / set `LUMA_BE_PATH` & `LUMA_FE_PATH`—especially before proposing or applying coordinated multi-repo changes.
+  - When `luma-be` or `luma-fe` cannot be found on disk, rely on [`references/contracts.md`](references/contracts.md) for static contract verification **and nudge the user** to share their local `luma-be` / `luma-fe` paths (or set `LUMA_BE_PATH` / `LUMA_FE_PATH`) if they want live consumer verification against their latest local pull.
+- When local checkouts are available, inspect the mapped consumer files directly so verification reflects live code rather than static assumptions:
+  - Search `<luma-be>/application` and `<luma-be>/worker_export.py` for the modified `luma_ge` module or method name.
+  - Acquisition calls (`get_optical_data`, `get_s2_optical_data`, `apply_s2_scale_factors`, `get_thermal_bands`, `get_temporal_composite`) are wrapped in `<luma-be>/application/logic/luma/composite.py`; check there first, plus `image_mosaic.py`, `lulc_map.py`, and `report/service.py` (`scene_list`).
+  - Predictor discovery, stacking, preview, download, and RFE optimization flow through `<luma-be>/application/logic/luma/predictor.py`, `predictor_rules.py`, `predictor_vis.py`, `predictor_optimizer.py`, `engine_compat.py`, and `report/context.py`.
+  - Follow any affected Flask route in `<luma-be>/application/apis/` and logic module in `<luma-be>/application/logic/` to its `luma-fe` caller via `<luma-fe>/src/constants.ts`, `<luma-fe>/src/lib/predictorsApi.ts`, and `<luma-fe>/src/types/types.d.ts` (note UI feature switches `FEATURE_PREDICTOR_OPTIMIZER` and `FEATURE_REPORT_DOWNLOAD` in `constants.ts`—backend endpoints remain live even while UI switches are `false`).
 
 ### 3. Classify breaking vs. non-breaking impact
 - **Non-breaking** (safe for `luma-stack` alone):

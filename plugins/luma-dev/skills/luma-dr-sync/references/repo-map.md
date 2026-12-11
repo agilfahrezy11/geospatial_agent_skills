@@ -1,6 +1,6 @@
 # Luma Stack ↔ Luma Development Reference Map
 
-Default `luma-stack` path: `C:\Users\AFahrezi\Documents\GitHub\luma-stack` (source package under `src/luma_ge/`).
+Repository resolution: auto-resolved from user-supplied paths → `LUMA_STACK_PATH` / `LUMA_DR_PATH` environment variables → active workspace → sibling checkouts (`../luma-stack` with `src/luma_ge/`, and `../luma-dr` with `_quarto.yml`), confirmed with the user before writing edits.
 
 ## Module-to-Chapter Mapping
 

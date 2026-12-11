@@ -93,27 +93,31 @@ npx skills add <owner>/agent_skills --all
 
 ---
 
-## Configuration & Local Path Notes (`luma-dev`)
+## Configuration & Repository Path Resolution (`luma-dev`)
 
 The `gee-guidelines` plugin has zero external runtime dependencies and works out of the box on any machine.
 
-If you install **`luma-dev`**, note the following local path assumptions (until environment-variable/relative defaults are generalized):
+For **`luma-dev`** (`luma-dr-sync` and `luma-stack-contracts`), no manual edits to installed skill files are required. Both skills auto-resolve local checkouts in this order:
 
-1. **`luma-dr-sync` helper scripts (`luma_stack_diff.py` & `verify_dr_symbols.py`)**
-   - Requires **Python 3.10+** and **`git`** on `PATH`.
-   - Both scripts currently define a hardcoded `DEFAULT_LUMA_STACK` path (`C:\Users\AFahrezi\Documents\GitHub\luma-stack`). When running on another machine or directory layout, explicitly pass your local `luma-stack` checkout path:
-     ```bash
-     # Summarize luma-stack changes against main
-     python <path-to-skill>/scripts/luma_stack_diff.py --repo /path/to/luma-stack
+1. **Explicit paths in your prompt** (e.g., *"Sync `luma-dr` at `/path/to/luma-dr` from `luma-stack` at `/path/to/luma-stack`"*).
+2. **Environment variables**: `LUMA_STACK_PATH`, `LUMA_DR_PATH`, `LUMA_BE_PATH`, `LUMA_FE_PATH`.
+3. **Active workspace** (checks for `src/luma_ge/` or `_quarto.yml`).
+4. **Sibling directories** (`../luma-stack`, `../luma-dr`, `../luma-be`, `../luma-fe` alongside your active workspace).
 
-     # Verify symbols, @sec- anchors, and BibTeX keys in luma-dr
-     python <path-to-skill>/scripts/verify_dr_symbols.py --dr-root /path/to/luma-dr --luma-stack /path/to/luma-stack --changed
-     ```
-   - Note that `luma-dr-sync/SKILL.md` shows `.agents/skills/luma-dr-sync/scripts/...` in its example snippet; if installed globally or inside a plugin (`~/.gemini/config/plugins/luma-dev/skills/luma-dr-sync/`), run the scripts from the skill's installed directory.
+> **Confirmation & Nudge Behavior:** Whenever repository paths are not explicitly provided in your prompt, the agent will display any auto-detected paths (and their active Git branches) and ask you to **confirm or define your repository paths** before applying edits or cross-repo recommendations—so it never silently reads or modifies the wrong checkout.
 
-2. **`luma-stack-contracts` sibling repository lookup**
-   - Live consumer verification looks for sibling checkouts at `../luma-be` and `../luma-fe` relative to `luma-stack`.
-   - If `luma-be` and `luma-fe` are not checked out alongside `luma-stack`, the skill still works statically via `references/contracts.md`, or you can point the agent to your local checkout paths.
+### Recommended Setup & CLI Overrides
+
+- **Zero-config layout:** Clone `luma-stack`, `luma-dr`, `luma-be`, and `luma-fe` under the same parent directory, or export `LUMA_STACK_PATH`, `LUMA_DR_PATH`, `LUMA_BE_PATH`, and `LUMA_FE_PATH` in your shell profile.
+- **`luma-dr-sync` helper scripts** (require **Python 3.10+** and **`git`** on `PATH`):
+  ```bash
+  # Summarize luma-stack changes against main (auto-resolves or accepts --repo)
+  python <path-to-skill>/scripts/luma_stack_diff.py --repo /path/to/luma-stack
+
+  # Verify symbols, @sec- anchors, and BibTeX keys in luma-dr
+  python <path-to-skill>/scripts/verify_dr_symbols.py --dr-root /path/to/luma-dr --luma-stack /path/to/luma-stack --changed
+  ```
+- **Static fallback (`luma-stack-contracts`):** If `luma-be` and `luma-fe` are not checked out locally, `luma-stack-contracts` still audits changes statically via `references/contracts.md` and will nudge you to share local checkout paths if you want live code verification.
 
 ---
 
