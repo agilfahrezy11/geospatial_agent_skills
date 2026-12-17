@@ -17,7 +17,7 @@ Side-by-side reference comparing standard Python (`numpy`/`pandas`/`sklearn`), G
 | **Evaluation** | Eager, in-process, immediate | Lazy proxy DAG; evaluated remotely on boundary calls |
 | **`print(obj)`** | Prints computed array/value | Prints **serialized JSON expression graph** (does **not** compute pixels or raise `TypeError`) |
 | **Boolean `if` / `and` / `or` / `not`** | Evaluates truthiness of values | **Broken on `ee.*` proxies** (proxies are always truthy); use `.where()`, `.updateMask()`, `ee.Filter.And/Or/Not`, `img.And/Or/Not()`, `ee.Algorithms.If` |
-| **Math operators** | `+`, `-`, `*`, `/`, `**`, `%` on `ee.Image` work via operator overloading; **NOT** on generic `ComputedObject` | Prefer explicit `.add()`, `.subtract()`, `.multiply()`, `.divide()`, `.pow()`, `.mod()` so types and band behavior stay unambiguous |
+| **Math operators** | `+`, `-`, `*`, `/`, `**`, `%` operate eagerly on arrays/scalars | `+`, `-`, `*`, `/`, `**`, `%` work on `ee.Image` via operator overloading (not on generic `ComputedObject`); prefer explicit `.add()`, `.subtract()`, `.multiply()`, `.divide()`, `.pow()`, `.mod()` so types and band behavior stay unambiguous |
 | **`atan2` argument order** | `math.atan2(y, x)` / `np.arctan2(y, x)` | **`x.atan2(y)`** (`x` is receiver, `y` is argument—reversed from `math.atan2`!) |
 | **Iteration** | Fast local vectorization / loops | `.map(fn)` for dynamic server collections; Python `for` loop ONLY for small static client lists (e.g., 6 band names) without `.getInfo()` |
 | **Error timing** | Immediate stack trace at offending line | Deferred until `.getInfo()` / `compute*()` / `Export` runs the serialized DAG |
@@ -57,7 +57,7 @@ When porting GEE JavaScript snippets or documentation examples to Python:
 
 ## 3. Python Ecosystem Workflows (`pandas`, `matplotlib`, `folium`, `geemap`, `spyndex`)
 
-Patterns aligned with Google's *An Intro to the Earth Engine Python API* and `luma-stack`:
+Patterns aligned with Google's *An Intro to the Earth Engine Python API*:
 
 ### A. Time-Series Extraction (`getRegion` → `pandas` → `matplotlib`)
 `ic.getRegion(geometry, scale)` extracts `[id, longitude, latitude, time, *bands]` rows across an `ee.ImageCollection` in **one** `.getInfo()` call:
@@ -112,7 +112,7 @@ m.add_ee_layer(
 )
 folium.LayerControl().add_to(m)
 ```
-Or with `geemap` (already installed in `luma-stack`):
+Or with `geemap` (install separately via `pip install geemap` if not already present):
 ```python
 import geemap
 

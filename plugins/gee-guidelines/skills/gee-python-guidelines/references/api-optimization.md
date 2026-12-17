@@ -165,7 +165,7 @@ Also pass `geometries=False` to `sampleRegions()` whenever point coordinates are
 
 ## 4. EECU-Optimal Geospatial & ML Algorithms
 
-Real-world replacements proven in `luma-stack` to cut EECU by 5–50×:
+Proven replacements to cut EECU by 5–50×:
 
 | Expensive / Timeout-Prone Approach | EECU-Optimal GEE Replacement | Savings |
 |---|---|---|

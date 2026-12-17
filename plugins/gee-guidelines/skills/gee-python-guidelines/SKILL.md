@@ -157,7 +157,7 @@ Every `.getInfo()` or `Export` re-evaluates its upstream expression graph unless
 
 ## 5. Verified GEE Python API Guardrails (Zero Hallucinations)
 
-LLMs frequently invent `ee.*` methods by blending GEE JavaScript globals, deprecated pre-2020 GEE APIs, or `numpy`/`sklearn` names. **Before using any unfamiliar `ee.*` method or parameter**, verify it offline in Python (`hasattr(ee.Image, "method")`, `inspect.signature(...)`) without calling `ee.Initialize()`, or consult `references/python-vs-gee-comparison.md`.
+LLMs frequently invent `ee.*` methods by blending GEE JavaScript globals, deprecated pre-2020 GEE APIs, or `numpy`/`sklearn` names. **Before using any unfamiliar `ee.*` method or parameter**, verify it offline in Python (`hasattr(ee.Image, "method")`, `inspect.signature(...)`—available without calling `ee.Initialize()` in `earthengine-api` 1.x), or consult `references/python-vs-gee-comparison.md`.
 
 | Hallucinated / Broken Call | Verified GEE Python Equivalent | Why It Fails |
 |---|---|---|
